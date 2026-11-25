@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTRA — Agentic Support &amp; Triage Routing Architecture</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar: Architecture & Live Triage Telemetry -->
+    <aside class="sidebar" aria-label="ASTRA Triage Telemetry">
+      <div class="brand-header">
+        <div class="brand-mark" aria-hidden="true">A</div>
+        <div class="brand-meta">
+          <h1>ASTRA</h1>
+          <p>LangGraph Triage Console</p>
+        </div>
+        <span id="health-pill" class="health-pill health-checking" title="Checking backend status">
+          <span class="dot"></span>
+          <span id="health-text">Checking</span>
+        </span>
+      </div>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>Routing Pipeline</span>
+          <span id="active-route-label" class="mono-tag">IDLE</span>
+        </div>
+
+        <div class="pipeline" id="pipeline-diagram">
+          <div class="pipe-node" data-node="classifier" id="node-classifier">
+            <div class="pipe-node-head">
+              <span class="pipe-dot"></span>
+              <strong>Classifier Agent</strong>
+            </div>
+            <span class="pipe-sub">Intent Detection · Groq</span>
+          </div>
+
+          <div class="pipe-branches">
+            <div class="pipe-node branch-node" data-node="technical" id="node-technical">
+              <div class="pipe-node-head">
+                <span class="pipe-dot"></span>
+                <strong>Technical</strong>
+              </div>
+              <span class="pipe-sub">RAG · ChromaDB</span>
+            </div>
+
+            <div class="pipe-node branch-node" data-node="billing" id="node-billing">
+              <div class="pipe-node-head">
+                <span class="pipe-dot"></span>
+                <strong>Billing</strong>
+              </div>
+              <span class="pipe-sub">Orders · MySQL</span>
+            </div>
+
+            <div class="pipe-node branch-node" data-node="general" id="node-general">
+              <div class="pipe-node-head">
+                <span class="pipe-dot"></span>
+                <strong>General</strong>
+              </div>
+              <span class="pipe-sub">Direct Response</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>Session Inspector</span>
+          <span id="turn-counter" class="mono-tag">0 turns</span>
+        </div>
+        <dl class="telemetry-list">
+          <div class="telemetry-row">
+            <dt>Last Intent</dt>
+            <dd id="telemetry-intent" class="badge badge-muted">—</dd>
+          </div>
+          <div class="telemetry-row">
+            <dt>Tool Invoked</dt>
+            <dd id="telemetry-tool" class="mono-val">—</dd>
+          </div>
+          <div class="telemetry-row">
+            <dt>Vector Store</dt>
+            <dd id="telemetry-chroma" class="mono-val">Checking…</dd>
+          </div>
+          <div class="telemetry-row">
+            <dt>Groq API Key</dt>
+            <dd id="telemetry-groq" class="mono-val">Checking…</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>Quick Test Prompts</span>
+        </div>
+        <div class="prompt-list">
+          <button type="button" class="prompt-chip" data-prompt="My screen is cracked, how much does it cost to fix?">
+            <span class="chip-tag tag-tech">TECH</span>
+            <span>Cracked screen repair cost</span>
+          </button>
+          <button type="button" class="prompt-chip" data-prompt="My router has a blinking orange light, what does it mean?">
+            <span class="chip-tag tag-tech">TECH</span>
+            <span>Router blinking orange light</span>
+          </button>
+          <button type="button" class="prompt-chip" data-prompt="What is your refund policy for physical damage?">
+            <span class="chip-tag tag-tech">POLICY</span>
+            <span>Refund policy &amp; physical damage</span>
+          </button>
+          <button type="button" class="prompt-chip" data-prompt="Where is my package? My order ID is 010.">
+            <span class="chip-tag tag-bill">BILLING</span>
+            <span>Track Order ID 010</span>
+          </button>
+          <button type="button" class="prompt-chip" data-prompt="Hi! What can you help me with today?">
+            <span class="chip-tag tag-gen">GEN</span>
+            <span>General greeting</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="sidebar-footer">
+        <button type="button" id="reset-btn" class="btn-secondary">New Support Session</button>
+      </div>
+    </aside>
+
+    <!-- Main Chat Workspace -->
+    <main class="chat-workspace">
+      <header class="chat-header">
+        <div>
+          <h2 id="specialist-title">Customer Support Triage</h2>
+          <p id="specialist-subtitle">
+            Queries are classified and routed to isolated Technical (ChromaDB) or Billing (MySQL) specialists.
+          </p>
+        </div>
+        <button type="button" id="mobile-reset-btn" class="btn-secondary btn-compact">New Chat</button>
+      </header>
+
+      <section id="chat-feed" class="chat-feed" aria-live="polite">
+        <div class="welcome-card" id="welcome-card">
+          <div class="welcome-badge">Multi-Agent State Machine</div>
+          <h3>Welcome to ASTRA Support</h3>
+          <p>
+            Ask a technical troubleshooting question, check a refund policy, or look up a live order status.
+            ASTRA routes each turn through the Classifier node before invoking any specialist tool.
+          </p>
+          <div class="welcome-grid">
+            <div class="welcome-item">
+              <strong>Technical Specialist</strong>
+              <span>Searches <code>kb_docs</code> via ChromaDB &amp; HuggingFace embeddings.</span>
+            </div>
+            <div class="welcome-item">
+              <strong>Billing Specialist</strong>
+              <span>Queries live order tracking &amp; delivery dates from MySQL.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <form id="chat-form" class="composer" autocomplete="off">
+        <div class="composer-box">
+          <textarea
+            id="message-input"
+            rows="1"
+            placeholder="Describe your issue or enter an Order ID (e.g., 'Where is order 010?')..."
+            aria-label="Support message"
+          ></textarea>
+          <button type="submit" id="send-btn" class="btn-primary" aria-label="Send message">
+            <span>Send</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M22 2L11 13"></path>
+              <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="composer-hint">
+          <span>Press <kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
