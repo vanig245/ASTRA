@@ -7,3 +7,4 @@ class SupportState(TypedDict):
     customer_email: str   # verified identity, set by the app, never by the LLM
     blocked: bool         # set by input_guard
     context: str          # retrieved kb text, used by the grounding check
+    grounded: bool        # use for grounded node
