@@ -3,6 +3,7 @@ from memory import SupportState
 from langchain_core.messages import SystemMessage
 from tools import get_order_status
 from tools import search_kb
+from tools import lookup_order
 from langchain_groq import ChatGroq
 from dotenv import load_dotenv
 from langchain_core.messages import ToolMessage
@@ -70,8 +71,8 @@ def technical_node(state: SupportState) -> dict:
         tool_result = search_kb.invoke({"query": query})
         tool_msg = ToolMessage(content=tool_result, tool_call_id=tool_call["id"])
         final_response = llm.invoke([technical_prompt] + messages + [response, tool_msg])
-        return {"messages": [response, tool_msg, final_response]}
-    return {"messages": [response]}
+        return {"messages": [response, tool_msg, final_response], "context": tool_result}
+    return {"messages": [response], "context": ""}
 
 
 def billing_node(state: SupportState) -> dict:
@@ -94,7 +95,7 @@ def billing_node(state: SupportState) -> dict:
         order_id = tool_call["args"]["order_id"]
         print(f"\n[System: Querying MySQL Database for Order ID '{order_id}'...]")
 
-        tool_result = get_order_status.invoke({"order_id": order_id})
+        tool_result = lookup_order(order_id, state.get("customer_email", ""))
         tool_msg = ToolMessage(content=tool_result, tool_call_id=tool_call["id"])
 
         final_response = llm.invoke([bill_promt] + messages + [response, tool_msg])
