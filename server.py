@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 BASE_DIR = Path(__file__).resolve().parent
 os.chdir(BASE_DIR)
 
-from graph import app as astra_graph  # noqa: E402
+from graph import app as astra_graph
 
 STATIC_DIR = BASE_DIR / "static"
 
@@ -73,7 +73,10 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     prev_len = len(history)
 
     try:
-        final_state = astra_graph.invoke({"messages": history})
+        final_state = astra_graph.invoke({
+            "messages": history,
+            "customer_email": req.email.strip().lower()
+            })
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"ASTRA execution error: {exc}") from exc
 
@@ -84,7 +87,9 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     new_messages = all_messages[prev_len:]
     last_message = all_messages[-1]
     reply_text = getattr(last_message, "content", "") or ""
-    intent = final_state.get("intent", "general")
+    blocked = bool(final_state.get("blocked"))
+    intent = "blocked" if blocked else final_state.get("intent", "general")
+    grounded = final_state.get("grounded")
 
     tool_trace = None
     called_tool = None
@@ -109,6 +114,8 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     return {
         "reply": reply_text,
         "intent": intent,
+        "blocked": blocked,
+        "grounded": grounded,
         "tool_trace": tool_trace,
         "turn_count": sum(1 for m in history if isinstance(m, HumanMessage)),
     }
