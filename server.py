@@ -32,6 +32,7 @@ sessions_lock = Lock()
 class ChatRequest(BaseModel):
     session_id: str = Field(min_length=1, max_length=128)
     message: str = Field(min_length=1, max_length=4000)
+    email: str = Field(default="", max_length=254)
 
 
 class ResetRequest(BaseModel):
