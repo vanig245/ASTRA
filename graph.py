@@ -2,6 +2,7 @@ from langgraph.graph import StateGraph, START, END
 from memory import SupportState
 from nodes import classifier_node, technical_node, billing_node, general_node
 from langchain_core.messages import HumanMessage
+from guards import input_guard_node, grounding_node
 
 def intent_read(state: SupportState) -> str:
     """
@@ -17,17 +18,22 @@ def intent_read(state: SupportState) -> str:
         return "general"
 
 
+def after_guard(state: SupportState) -> str:
+    return "end" if state.get("blocked") else "classifier"
+
 builder = StateGraph(SupportState)
+builder.add_node("input_guard", input_guard_node)
 builder.add_node("classifier", classifier_node)
 builder.add_node("technical", technical_node)
+builder.add_node("grounding", grounding_node)
 builder.add_node("billing", billing_node)
 builder.add_node("general", general_node)
 
-builder.add_edge(START, "classifier")
-
+builder.add_edge(START, "input_guard")
+builder.add_conditional_edges("input_guard", after_guard, {"end": END, "classifier": "classifier"})
 builder.add_conditional_edges("classifier", intent_read)
-
-builder.add_edge("technical", END)
+builder.add_edge("technical", "grounding")
+builder.add_edge("grounding", END)
 builder.add_edge("billing", END)
 builder.add_edge("general", END)
 
@@ -45,9 +51,10 @@ if __name__ == "__main__":
             break
 
         user_message = HumanMessage(content=user_input)
+        email = input("Login email: ").strip().lower()
         chat_history.append(user_message)
         
-        initial_state = {"messages": chat_history}
+        initial_state = {"messages": chat_history, "customer_email": email}
 
         final_state = app.invoke(initial_state)
         ai_response = final_state["messages"][-1].content
