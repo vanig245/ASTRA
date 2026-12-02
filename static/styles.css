@@ -21,7 +21,9 @@
   --general: #34d399;
   --general-soft: rgba(52, 211, 153, 0.14);
   --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.16);
   --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.16);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
@@ -55,7 +57,7 @@ body {
   overflow: hidden;
 }
 
-/* Sidebar */
+
 .sidebar {
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border);
@@ -162,7 +164,29 @@ body {
   border: 1px solid var(--border);
 }
 
-/* Pipeline Diagram */
+
+.text-input {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 8px 10px;
+  outline: none;
+}
+
+.text-input:focus {
+  border-color: var(--accent);
+}
+
+.panel-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 .pipeline {
   display: flex;
   flex-direction: column;
@@ -248,7 +272,36 @@ body {
   box-shadow: 0 0 8px var(--general);
 }
 
-/* Telemetry List */
+.pipe-node.is-active[data-node="guard"] {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.pipe-node.is-active[data-node="guard"] .pipe-dot {
+  background: var(--warn);
+  box-shadow: 0 0 8px var(--warn);
+}
+
+.pipe-node.is-blocked[data-node="guard"] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.pipe-node.is-blocked[data-node="guard"] .pipe-dot {
+  background: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
+}
+
+.pipe-node.is-active[data-node="grounding"] {
+  border-color: var(--general);
+  background: var(--general-soft);
+}
+
+.pipe-node.is-active[data-node="grounding"] .pipe-dot {
+  background: var(--general);
+  box-shadow: 0 0 8px var(--general);
+}
+
 .telemetry-list {
   margin: 0;
   display: flex;
@@ -309,7 +362,21 @@ body {
   color: var(--general);
 }
 
-/* Quick Prompts */
+.badge-blocked {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.badge-grounded {
+  background: var(--general-soft);
+  color: var(--general);
+}
+
+.badge-ungrounded {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
 .prompt-list {
   display: flex;
   flex-direction: column;
@@ -361,12 +428,22 @@ body {
   color: var(--general);
 }
 
+.tag-guard {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.tag-gap {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
 .sidebar-footer {
   margin-top: auto;
   padding-top: 4px;
 }
 
-/* Buttons */
+
 .btn-secondary {
   width: 100%;
   background: var(--bg-elevated);
@@ -414,7 +491,7 @@ body {
   cursor: not-allowed;
 }
 
-/* Main Chat Workspace */
+
 .chat-workspace {
   display: flex;
   flex-direction: column;
@@ -454,7 +531,7 @@ body {
   gap: 16px;
 }
 
-/* Welcome Card */
+
 .welcome-card {
   max-width: 680px;
   margin: 24px auto;
@@ -516,7 +593,7 @@ body {
   color: var(--tech);
 }
 
-/* Messages */
+
 .msg-row {
   display: flex;
   flex-direction: column;
@@ -586,7 +663,7 @@ body {
   text-decoration: underline;
 }
 
-/* Tool Trace Drawer */
+
 .tool-trace {
   margin-top: 10px;
   border-top: 1px solid var(--border);
@@ -618,7 +695,7 @@ body {
   overflow-x: auto;
 }
 
-/* Typing indicator */
+
 .typing-bubble {
   display: inline-flex;
   align-items: center;
@@ -642,7 +719,7 @@ body {
   }
 }
 
-/* Composer */
+
 .composer {
   padding: 14px 24px 18px;
   border-top: 1px solid var(--border);
@@ -695,7 +772,7 @@ kbd {
   background: var(--bg-panel);
 }
 
-/* Responsive */
+
 @media (max-width: 860px) {
   .app-shell {
     grid-template-columns: 1fr;

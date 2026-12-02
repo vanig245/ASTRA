@@ -7,23 +7,31 @@
   const mobileResetBtn = document.getElementById("mobile-reset-btn");
   const welcomeCard = document.getElementById("welcome-card");
 
+  const emailInput = document.getElementById("email-input");
+
   const healthPill = document.getElementById("health-pill");
   const healthText = document.getElementById("health-text");
   const activeRouteLabel = document.getElementById("active-route-label");
   const turnCounter = document.getElementById("turn-counter");
   const telemetryIntent = document.getElementById("telemetry-intent");
   const telemetryTool = document.getElementById("telemetry-tool");
+  const telemetryGuard = document.getElementById("telemetry-guard");       // NEW
+  const telemetryGrounded = document.getElementById("telemetry-grounded"); // NEW
   const telemetryChroma = document.getElementById("telemetry-chroma");
   const telemetryGroq = document.getElementById("telemetry-groq");
   const specialistTitle = document.getElementById("specialist-title");
   const specialistSubtitle = document.getElementById("specialist-subtitle");
 
   const pipelineNodes = {
+    guard: document.getElementById("node-guard"),         // NEW
     classifier: document.getElementById("node-classifier"),
     technical: document.getElementById("node-technical"),
     billing: document.getElementById("node-billing"),
     general: document.getElementById("node-general"),
+    grounding: document.getElementById("node-grounding"), // NEW
   };
+
+  const KNOWN_INTENTS = ["technical", "billing", "general", "blocked"];
 
   let sessionId = createSessionId();
   let isSending = false;
@@ -85,13 +93,20 @@
       );
   }
 
-  function setActivePipeline(nodes, label) {
-    Object.values(pipelineNodes).forEach((el) => el.classList.remove("is-active"));
+  function setActivePipeline(nodes, label, options = {}) {
+    Object.values(pipelineNodes).forEach((el) => {
+      el.classList.remove("is-active");
+      el.classList.remove("is-blocked");
+    });
     nodes.forEach((name) => {
       if (pipelineNodes[name]) {
         pipelineNodes[name].classList.add("is-active");
       }
     });
+    if (options.blocked && pipelineNodes.guard) {
+      pipelineNodes.guard.classList.remove("is-active");
+      pipelineNodes.guard.classList.add("is-blocked");
+    }
     activeRouteLabel.textContent = label;
   }
 
@@ -108,6 +123,10 @@
       specialistTitle.textContent = "General Support Agent";
       specialistSubtitle.textContent =
         "Handling general conversation and greeting without database or vector tools.";
+    } else if (intent === "blocked") {
+      specialistTitle.textContent = "Input Guard · Request Blocked";
+      specialistSubtitle.textContent =
+        "The message matched an injection or sensitive-data rule and never reached an agent.";
     } else {
       specialistTitle.textContent = "Customer Support Triage";
       specialistSubtitle.textContent =
@@ -115,11 +134,11 @@
     }
   }
 
-  function updateTelemetry({ intent, toolTrace, turnCount }) {
+  function updateTelemetry({ intent, toolTrace, turnCount, blocked, grounded }) {
     turnCounter.textContent = `${turnCount} ${turnCount === 1 ? "turn" : "turns"}`;
 
     telemetryIntent.className = "badge";
-    if (intent === "technical" || intent === "billing" || intent === "general") {
+    if (KNOWN_INTENTS.includes(intent)) {
       telemetryIntent.classList.add(`badge-${intent}`);
       telemetryIntent.textContent = intent;
     } else {
@@ -128,6 +147,20 @@
     }
 
     telemetryTool.textContent = toolTrace && toolTrace.name ? toolTrace.name : "none";
+
+    if (!turnCount) {
+      telemetryGuard.textContent = "—";
+    } else {
+      telemetryGuard.textContent = blocked ? "Blocked" : "Passed";
+    }
+
+    if (grounded === true) {
+      telemetryGrounded.textContent = "Verified";
+    } else if (grounded === false) {
+      telemetryGrounded.textContent = "Failed → fallback";
+    } else {
+      telemetryGrounded.textContent = turnCount ? "n/a" : "—";
+    }
   }
 
   function appendUserMessage(text) {
@@ -149,7 +182,7 @@
       <div class="msg-bubble">
         <div class="typing-bubble">
           <span class="spinner" aria-hidden="true"></span>
-          <span>Classifier analyzing intent &amp; routing…</span>
+          <span>Guard check, classifying intent &amp; routing…</span>
         </div>
       </div>
     `;
@@ -164,14 +197,18 @@
     }
   }
 
-  function appendAssistantMessage({ reply, intent, toolTrace }) {
+  function appendAssistantMessage({ reply, intent, toolTrace, grounded }) {
     const row = document.createElement("div");
     row.className = "msg-row assistant";
 
-    const badgeClass =
-      intent === "technical" || intent === "billing" || intent === "general"
-        ? `badge-${intent}`
-        : "badge-muted";
+    const badgeClass = KNOWN_INTENTS.includes(intent) ? `badge-${intent}` : "badge-muted";
+
+    let groundedChip = "";
+    if (grounded === true) {
+      groundedChip = '<span class="badge badge-grounded">grounded ✓</span>';
+    } else if (grounded === false) {
+      groundedChip = '<span class="badge badge-ungrounded">fallback</span>';
+    }
 
     const toolLabel = toolTrace && toolTrace.name ? ` · ${escapeHtml(toolTrace.name)}` : "";
     let traceHtml = "";
@@ -191,6 +228,7 @@
       <div class="msg-bubble">
         <div class="msg-meta">
           <span class="badge ${badgeClass}">${escapeHtml(intent || "general")}${toolLabel}</span>
+          ${groundedChip}
         </div>
         <div class="msg-body">${formatRichText(reply)}</div>
         ${traceHtml}
@@ -226,14 +264,18 @@
     autoResizeTextarea();
 
     appendUserMessage(trimmed);
-    setActivePipeline(["classifier"], "CLASSIFYING");
+    setActivePipeline(["guard"], "GUARD CHECK");
     appendTypingIndicator();
 
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: sessionId, message: trimmed }),
+        body: JSON.stringify({
+          session_id: sessionId,
+          message: trimmed,
+          email: emailInput.value.trim(), 
+        }),
       });
 
       const data = await response.json();
@@ -246,18 +288,29 @@
       }
 
       const intent = data.intent || "general";
-      setActivePipeline(["classifier", intent], intent.toUpperCase());
+
+      if (data.blocked) {
+        setActivePipeline([], "BLOCKED", { blocked: true });
+      } else {
+        const nodes = ["guard", "classifier", intent];
+        if (intent === "technical") nodes.push("grounding");
+        setActivePipeline(nodes, intent.toUpperCase());
+      }
+
       updateSpecialistHeader(intent);
       updateTelemetry({
         intent,
         toolTrace: data.tool_trace,
         turnCount: data.turn_count || 0,
+        blocked: data.blocked,
+        grounded: data.grounded,
       });
 
       appendAssistantMessage({
         reply: data.reply,
         intent,
         toolTrace: data.tool_trace,
+        grounded: data.grounded,
       });
     } catch (err) {
       removeTypingIndicator();
@@ -278,7 +331,7 @@
         body: JSON.stringify({ session_id: sessionId }),
       });
     } catch (_) {
-      // Ignore network errors on reset
+
     }
 
     sessionId = createSessionId();
@@ -288,7 +341,13 @@
     }
     setActivePipeline([], "IDLE");
     updateSpecialistHeader(null);
-    updateTelemetry({ intent: null, toolTrace: null, turnCount: 0 });
+    updateTelemetry({
+      intent: null,
+      toolTrace: null,
+      turnCount: 0,
+      blocked: false,
+      grounded: null,
+    });
     messageInput.focus();
   }
 
@@ -340,6 +399,8 @@
 
   resetBtn.addEventListener("click", resetSession);
   mobileResetBtn.addEventListener("click", resetSession);
+
+  emailInput.addEventListener("change", resetSession);
 
   checkHealth();
   messageInput.focus();
