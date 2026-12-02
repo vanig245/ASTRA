@@ -42,22 +42,18 @@ app = builder.compile()
 
 if __name__ == "__main__":
     print(" Support Agent initialized!")
+    email = input("Login email: ").strip().lower()
     chat_history = []
-    
+
     while True:
         user_input = input("\nYou: ")
         if user_input.lower() in ["quit", "exit"]:
             print("bye!")
             break
 
-        user_message = HumanMessage(content=user_input)
-        email = input("Login email: ").strip().lower()
-        chat_history.append(user_message)
-        
-        initial_state = {"messages": chat_history, "customer_email": email}
+        chat_history.append(HumanMessage(content=user_input))
+        final_state = app.invoke({"messages": chat_history, "customer_email": email})
 
-        final_state = app.invoke(initial_state)
         ai_response = final_state["messages"][-1].content
         print(f"Agent: {ai_response}")
-
         chat_history.append(final_state["messages"][-1])

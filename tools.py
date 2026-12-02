@@ -3,7 +3,7 @@ import mysql.connector
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import Chroma
 
-@tool
+
 def lookup_order(order_id: str, customer_email: str) -> str:
     """Ownership-checked order lookup. Called by billing_node, never by the LLM directly."""
     if not customer_email:
@@ -41,11 +41,12 @@ def get_order_status(order_id: str) -> str:
     return "schema only; executed through lookup_order"
 
 
-embedding_model = HuggingFaceEmbeddings(model_name = "all-MiniLM-L6-v2")
-chromadb = Chroma(persist_directory = "./chroma_db", embedding_function = embedding_model)
+embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+chromadb = Chroma(persist_directory="./chroma_db", embedding_function=embedding_model)
+
 
 @tool
-def search_kb(query : str) -> str:
+def search_kb(query: str) -> str:
     """
     Use this tool to search the technical knowledge base for troubleshooting steps,
     repair costs, or product manuals.
@@ -54,14 +55,14 @@ def search_kb(query : str) -> str:
 
     if not results:
         return "no documentation found related to it"
-    
-    total_texts = ""
 
+    total_texts = ""
     for i in results:
-        texts = i.page_content
-        total_texts += texts + "\n\n"
+        total_texts += i.page_content + "\n\n"
     return total_texts
 
+
 if __name__ == "__main__":
-    print(get_order_status.invoke({"order_id": "010"}))
-    print(search_kb.invoke({"query" : "how do i get refund"}))
+    print(lookup_order("010", "vani@example.com"))
+    print(lookup_order("010", "other@example.com"))
+    print(search_kb.invoke({"query": "how do i get refund"}))
