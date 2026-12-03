@@ -3,4 +3,4 @@
 **/__pycache__/
 *.pyc
 gaps.jsonl
-gap_report.md
+chroma_db/
