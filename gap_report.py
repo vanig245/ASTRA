@@ -5,6 +5,7 @@ from langchain_core.messages import HumanMessage
 from nodes import llm
 
 rows = [json.loads(l) for l in open("gaps.jsonl")]
+rows = [r for r in rows if r["reason"] != "ungrounded_answer"]
 queries = [r["query"] for r in rows]
 if len(queries) < 2:
     raise SystemExit("Need at least 2 logged gaps to cluster.")

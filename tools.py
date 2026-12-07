@@ -51,7 +51,7 @@ def search_kb(query: str) -> str:
     Use this tool to search the technical knowledge base for troubleshooting steps,
     repair costs, or product manuals.
     """
-    results = chromadb.similarity_search(query, k=2)
+    results = chromadb.similarity_search(query, k=4)
 
     if not results:
         return "no documentation found related to it"

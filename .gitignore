@@ -4,3 +4,4 @@
 *.pyc
 gaps.jsonl
 chroma_db/
+eval/gaps_eval.jsonl
